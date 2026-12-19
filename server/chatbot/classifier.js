@@ -1,4 +1,4 @@
-const rules = require("./rules");
+const rules = require("./rule");
 
 const normalize = (t) =>
   t.toLowerCase().replace(/[^\w\s']/g, " ").replace(/\s+/g, " ").trim();

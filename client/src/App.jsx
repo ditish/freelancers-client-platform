@@ -1,4 +1,4 @@
-import { BrowserRouter, Routes, Route, useNavigate } from "react-router-dom";
+import { BrowserRouter, Routes, Route, useNavigate, useLocation } from "react-router-dom";
 import React, { useEffect } from "react";
 import Login from "../pages/auth/Login";
 import Signup from "../pages/auth/Signup";
@@ -27,6 +27,16 @@ import Landing from "../pages/landingpage.jsx";
 import ProfilePage from "../pages/Profilepage.jsx";
 import PaymentSuccess from "../pages/Payment/Sucesspage.jsx";
 import PaymentFailed from "../pages/Payment/Failurepage.jsx";
+import ChatbotWidget from "../components/ChatbotWidget.jsx";
+ function ChatbotGate() {
+  const { user } = useSelector((state) => state.auth); // check your auth slice's field name
+  const { pathname } = useLocation();
+
+  const hiddenOn = ["/", "/login", "/signup", "/forgot-password", "/reset-password", "/Chatpage"];
+  if (!user || hiddenOn.includes(pathname)) return null;
+
+  return <ChatbotWidget />;
+}
 
 function App() {
   const { isloadingUser } = useSelector((state) => state.auth);
@@ -91,7 +101,8 @@ return (
               </Route>
             </Route>
           </Routes>
-        )}
+      )}
+       {!isloadingUser && <ChatbotGate />}
       </BrowserRouter>
     </>
   );

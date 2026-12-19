@@ -1,5 +1,5 @@
 import { createSlice } from "@reduxjs/toolkit";
-import { sendChatbotMessage } from "../services/chatbotService";
+import { sendChatbotMessage } from "./chatbotService";
 import { resetLogin } from "../auth/authSlice";
 
 const slice = createSlice({
