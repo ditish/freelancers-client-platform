@@ -1,6 +1,7 @@
 import { createSlice } from "@reduxjs/toolkit";
 import authService from "./authservice";
 import socket from "../../utiles/Socket"
+import { clearChat } from "../chatbot/chatbotSlice";
 
 
 // const user = JSON.parse(localStorage.getItem("user"));
@@ -144,14 +145,16 @@ export const googleLoginThunk = (idToken, role) => async (dispatch) => {
 };
 
 
-export const logOutuser = () => async(dispatch)=> {
+export const logOutuser = () => async (dispatch) => {
   try {
-    const logOutuser = await authService.logOut();
-    dispatch(resetLogin(logOutuser))
+    const res = await authService.logOut();
+    dispatch(resetLogin(res));
   } catch (error) {
-    
+    console.error(error);
+  } finally {
+    dispatch(clearChat());
   }
-}
+};
 
 export const signupUser = (userdata) => async (dispatch) => {
   try {

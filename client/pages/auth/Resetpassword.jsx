@@ -1,7 +1,7 @@
 import React from "react";
 import { useState, useEffect } from "react";
 import { useDispatch, useSelector } from "react-redux";
-import { resetLogin, verifyOtpUser } from "../../src/features/auth/authslice";
+import { resetLogin, verifyOtpUser } from "../../src/features/auth/authSlice";
 import { useNavigate, useLocation, Link } from "react-router-dom";
 import AuthWrapper from "../../components/Authwrapper";
 import { toast } from "react-toastify";
@@ -28,11 +28,11 @@ const ResetPassword = () => {
   useEffect(() => {
     if (isError) {
       toast.error(message);
-       dispatch(resetLogin());
+      dispatch(resetLogin());
     }
     if (isSuccess) {
       toast.success("Password reset successful");
-       dispatch(resetLogin());
+      dispatch(resetLogin());
       navigate("/login");
     }
   }, [isError, isSuccess, message, navigate, dispatch]);
@@ -84,7 +84,9 @@ const ResetPassword = () => {
           Reset Password
         </button>
         <div className="flex justify-between text-sm text-gray-600">
-          <Link to="/login" className="hover:text-indigo-500">Back to Login</Link>
+          <Link to="/login" className="hover:text-indigo-500">
+            Back to Login
+          </Link>
         </div>
       </form>
     </AuthWrapper>

@@ -1,7 +1,11 @@
 import React from "react";
 import { useState, useEffect } from "react";
 import { useDispatch, useSelector } from "react-redux";
-import { loginUser,resetLogin ,toastDisable} from "../../src/features/auth/authslice"
+import {
+  loginUser,
+  resetLogin,
+  toastDisable,
+} from "../../src/features/auth/authSlice";
 import { useNavigate, Link } from "react-router-dom";
 import AuthWrapper from "../../components/Authwrapper";
 import { toast } from "react-toastify";
@@ -14,26 +18,35 @@ const Login = () => {
   const [role, setRole] = useState("");
   const dispatch = useDispatch();
   const navigate = useNavigate();
-  const { user, isError, isSuccess, message ,role:Authrole,Showtoast } = useSelector((state) => state.auth);
+  const {
+    user,
+    isError,
+    isSuccess,
+    message,
+    role: Authrole,
+    Showtoast,
+  } = useSelector((state) => state.auth);
 
   useEffect(() => {
     if (isError) {
-      toast.error(message)
-      dispatch(resetLogin())
+      toast.error(message);
+      dispatch(resetLogin());
     }
     if (Showtoast) {
-      toast.success("Login successful")
+      toast.success("Login successful");
       dispatch(toastDisable());
     }
-    if (isSuccess ) {
-      Authrole === "client" ? navigate("/Client_Dashboard") : navigate("/freelance_Dashboard")    
-      dispatch(toastDisable())
+    if (isSuccess) {
+      Authrole === "client"
+        ? navigate("/Client_Dashboard")
+        : navigate("/freelance_Dashboard");
+      dispatch(toastDisable());
     }
-  }, [isError, isSuccess, message, user, navigate, dispatch,Authrole]);
+  }, [isError, isSuccess, message, user, navigate, dispatch, Authrole]);
 
   const submitHandler = (e) => {
     e.preventDefault();
-    dispatch(loginUser({ email, password,role }));
+    dispatch(loginUser({ email, password, role }));
   };
 
   return (
@@ -67,7 +80,9 @@ const Login = () => {
             className="w-full pl-11 pr-4 py-3 rounded-lg glass-input appearance-none [&>option]:text-black"
             required
           >
-            <option value="" disabled>Select Role</option>
+            <option value="" disabled>
+              Select Role
+            </option>
             <option value="client">Client</option>
             <option value="freelancer">Freelancer</option>
           </select>
@@ -76,8 +91,15 @@ const Login = () => {
           Login
         </button>
         <div className="flex justify-between text-sm text-white/50">
-          <Link to="/forgot-password" className="hover:text-white transition-colors">Forgot Password?</Link>
-          <Link to="/signup" className="hover:text-white transition-colors">Create account</Link>
+          <Link
+            to="/forgot-password"
+            className="hover:text-white transition-colors"
+          >
+            Forgot Password?
+          </Link>
+          <Link to="/signup" className="hover:text-white transition-colors">
+            Create account
+          </Link>
         </div>
       </form>
     </AuthWrapper>

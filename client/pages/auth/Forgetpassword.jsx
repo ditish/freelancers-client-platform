@@ -1,7 +1,10 @@
 import React from "react";
 import { useState, useEffect } from "react";
 import { useDispatch, useSelector } from "react-redux";
-import { UserforgetPassword, resetLogin } from "../../src/features/auth/authslice";
+import {
+  UserforgetPassword,
+  resetLogin,
+} from "../../src/features/auth/authSlice";
 import { useNavigate, Link } from "react-router-dom";
 import AuthWrapper from "../../components/Authwrapper";
 import { toast } from "react-toastify";
@@ -13,7 +16,9 @@ const ForgotPassword = () => {
   const [role, setRole] = useState("");
   const dispatch = useDispatch();
   const navigate = useNavigate();
-  const { isError, isSuccess, message,isLoading } = useSelector((state) => state.auth);
+  const { isError, isSuccess, message, isLoading } = useSelector(
+    (state) => state.auth,
+  );
 
   useEffect(() => {
     if (isError) {
@@ -58,21 +63,39 @@ const ForgotPassword = () => {
             className="w-full pl-11 pr-4 py-3 rounded-lg glass-input appearance-none [&>option]:text-black"
             required
           >
-            <option value="" disabled>Select Role</option>
+            <option value="" disabled>
+              Select Role
+            </option>
             <option value="client">Client</option>
             <option value="freelancer">Freelancer</option>
           </select>
         </div>
-          <button
+        <button
           type="submit"
           disabled={isLoading}
           className="w-full btn-primary disabled:opacity-50 disabled:cursor-not-allowed py-3 rounded-lg font-semibold transition flex items-center justify-center gap-2"
         >
           {isLoading ? (
             <>
-              <svg className="animate-spin h-5 w-5 text-black" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
-                <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
-                <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z"></path>
+              <svg
+                className="animate-spin h-5 w-5 text-black"
+                xmlns="http://www.w3.org/2000/svg"
+                fill="none"
+                viewBox="0 0 24 24"
+              >
+                <circle
+                  className="opacity-25"
+                  cx="12"
+                  cy="12"
+                  r="10"
+                  stroke="currentColor"
+                  strokeWidth="4"
+                ></circle>
+                <path
+                  className="opacity-75"
+                  fill="currentColor"
+                  d="M4 12a8 8 0 018-8v8H4z"
+                ></path>
               </svg>
               Sending...
             </>
@@ -81,7 +104,9 @@ const ForgotPassword = () => {
           )}
         </button>
         <div className="flex justify-between text-sm text-white/50">
-          <Link to="/login" className="hover:text-white transition-colors">Back to Login</Link>
+          <Link to="/login" className="hover:text-white transition-colors">
+            Back to Login
+          </Link>
         </div>
       </form>
     </AuthWrapper>

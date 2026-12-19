@@ -1,12 +1,23 @@
 import React, { useEffect, useState } from "react";
-import { MdCancel, MdMenu, MdSpaceDashboard, MdLogout, MdDarkMode, MdLightMode } from "react-icons/md";
-import { FaBriefcase, FaBuilding, FaFileInvoiceDollar, FaUserTie } from "react-icons/fa6";
+import {
+  MdCancel,
+  MdMenu,
+  MdSpaceDashboard,
+  MdLogout,
+  MdDarkMode,
+  MdLightMode,
+} from "react-icons/md";
+import {
+  FaBriefcase,
+  FaBuilding,
+  FaFileInvoiceDollar,
+  FaUserTie,
+} from "react-icons/fa6";
 import { MdOutlineTaskAlt } from "react-icons/md";
-import { Link, useNavigate , useLocation } from "react-router-dom";
-import { logOutuser } from "../src/features/auth/authslice";
+import { Link, useNavigate, useLocation } from "react-router-dom";
+import { logOutuser } from "../src/features/auth/authSlice";
 import { useDispatch, useSelector } from "react-redux";
 import { toast } from "react-toastify";
-
 
 // Define nav links per role
 const sharedLinks = [
@@ -35,30 +46,30 @@ const Sidebar = ({ sidebarOpen, setSidebarOpen }) => {
   const { role } = useSelector((state) => state.auth);
 
   const [theme, setTheme] = useState(() => {
-  return localStorage.getItem("freelancer-theme") || "dark";
-});
-//dark/bright theme
-useEffect(() => {
-  document.documentElement.dataset.theme = theme;
-  document.documentElement.style.colorScheme = theme;
-
-  localStorage.setItem("freelancer-theme", theme);
-}, [theme]);
-
-const handleThemeToggle = () => {
-  setTheme((currentTheme) => {
-    const newTheme = currentTheme === "dark" ? "light" : "dark";
-
-    // Apply theme immediately
-    document.documentElement.dataset.theme = newTheme;
-    document.documentElement.style.colorScheme = newTheme;
-
-    // Save theme for future refreshes
-    localStorage.setItem("freelancer-theme", newTheme);
-
-    return newTheme;
+    return localStorage.getItem("freelancer-theme") || "dark";
   });
-};
+  //dark/bright theme
+  useEffect(() => {
+    document.documentElement.dataset.theme = theme;
+    document.documentElement.style.colorScheme = theme;
+
+    localStorage.setItem("freelancer-theme", theme);
+  }, [theme]);
+
+  const handleThemeToggle = () => {
+    setTheme((currentTheme) => {
+      const newTheme = currentTheme === "dark" ? "light" : "dark";
+
+      // Apply theme immediately
+      document.documentElement.dataset.theme = newTheme;
+      document.documentElement.style.colorScheme = newTheme;
+
+      // Save theme for future refreshes
+      localStorage.setItem("freelancer-theme", newTheme);
+
+      return newTheme;
+    });
+  };
 
   const handleLogout = () => {
     dispatch(logOutuser());
@@ -122,58 +133,57 @@ const handleThemeToggle = () => {
         </div>
 
         {/* Theme switch */}
-<button
-  type="button"
-  onClick={handleThemeToggle}
-  className={`w-full ${rowBase} ${rowLayout} text-white/70 hover:text-white hover:bg-white/5`}
-  title={`Switch to ${theme === "dark" ? "light" : "dark"} mode`}
-  aria-label={`Switch to ${theme === "dark" ? "light" : "dark"} mode`}
->
-  {theme === "dark" ? (
-    <MdLightMode className="text-lg shrink-0" />
-  ) : (
-    <MdDarkMode className="text-lg shrink-0" />
-  )}
+        <button
+          type="button"
+          onClick={handleThemeToggle}
+          className={`w-full ${rowBase} ${rowLayout} text-white/70 hover:text-white hover:bg-white/5`}
+          title={`Switch to ${theme === "dark" ? "light" : "dark"} mode`}
+          aria-label={`Switch to ${theme === "dark" ? "light" : "dark"} mode`}
+        >
+          {theme === "dark" ? (
+            <MdLightMode className="text-lg shrink-0" />
+          ) : (
+            <MdDarkMode className="text-lg shrink-0" />
+          )}
 
-  <span className={`text-sm font-medium ${labelClass}`}>
-    {theme === "dark" ? "Light mode" : "Dark mode"}
-  </span>
-</button>
+          <span className={`text-sm font-medium ${labelClass}`}>
+            {theme === "dark" ? "Light mode" : "Dark mode"}
+          </span>
+        </button>
 
         {/* Nav Links */}
         <nav className="flex flex-col space-y-1.5 mt-6">
           {navLinks.map((link) => {
             const Icon = link.icon;
             const isActive =
-  location.pathname.toLowerCase() === link.to.toLowerCase();
+              location.pathname.toLowerCase() === link.to.toLowerCase();
             return (
-            
-            <Link
-  key={link.to}
-  to={link.to}
-  title={link.label}
-  className={`${rowBase} ${rowLayout} ${
-    isActive
-      ? "bg-white/10 text-white"
-      : "text-white/70 hover:text-white hover:bg-white/5"
-  }`}
-  onClick={() => {
-    // mobile: always close after tapping a link
-    if (window.innerWidth < 768) {
-      setSidebarOpen(false);
-      return;
-    }
-    // desktop: clicking the page you're already on collapses to icons
-    if (isActive) {
-      setSidebarOpen(false);
-    }
-  }}
+              <Link
+                key={link.to}
+                to={link.to}
+                title={link.label}
+                className={`${rowBase} ${rowLayout} ${
+                  isActive
+                    ? "bg-white/10 text-white"
+                    : "text-white/70 hover:text-white hover:bg-white/5"
+                }`}
+                onClick={() => {
+                  // mobile: always close after tapping a link
+                  if (window.innerWidth < 768) {
+                    setSidebarOpen(false);
+                    return;
+                  }
+                  // desktop: clicking the page you're already on collapses to icons
+                  if (isActive) {
+                    setSidebarOpen(false);
+                  }
+                }}
               >
-                  <Icon className="text-lg shrink-0" />
+                <Icon className="text-lg shrink-0" />
                 <span className={`text-sm font-medium ${labelClass}`}>
                   {link.label}
-                </span> 
-</Link>
+                </span>
+              </Link>
             );
           })}
 

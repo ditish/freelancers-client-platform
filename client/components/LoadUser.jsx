@@ -1,6 +1,6 @@
 import { useEffect } from "react";
 import API from "../src/utiles/axiosConfigaxios";
-import { resetLogin, setUser } from "../src/features/auth/authslice";
+import { resetLogin, setUser } from "../src/features/auth/authSlice";
 import { useDispatch } from "react-redux";
 
 const LoadUser = () => {
