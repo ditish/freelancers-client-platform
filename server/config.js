@@ -1,7 +1,7 @@
 const mongoose = require("mongoose")
 const connectDB = async () => {
   try {
-    await mongoose.connect(process.env.MONGO_URl)
+    await mongoose.connect(process.env.MONGO_URI)
     console.log("mongodb is connected", )
   } catch (error) {
     console.log("there is problem while connecting mongoose", error)
