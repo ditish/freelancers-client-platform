@@ -6,7 +6,7 @@ const {
   create_user_project,
   getProjectbyId,
    deleteProjectbyId
-} = require("../controllers/Projectcontrollers");
+} = require("../controllers/ProjectControllers");
 
 const {verifyToken} = require("../middleware/verifytoken");
 
