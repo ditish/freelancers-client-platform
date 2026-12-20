@@ -1,10 +1,9 @@
 import { io } from "socket.io-client";
 
-const socket = io("http://localhost:5000", {
+const socket = io("https://freelancers-client-platform.onrender.com", {
   withCredentials: true,
-  transports: ["websocket", "polling"], // ✅ add this
+  transports: ["websocket", "polling"]
 });
-
 socket.on("connect", () => {
   console.log("✅ Socket connected:", socket.id);
 });
