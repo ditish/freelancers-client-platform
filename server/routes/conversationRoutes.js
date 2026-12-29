@@ -5,6 +5,7 @@ const {
   deleteConversation,
   getConversationById,
   updateLastConversation,
+  markAsRead
 }= require ("../controllers/conversationControllers");
 
 const { verifyToken } = require("../middleware/verifytoken");
@@ -15,5 +16,6 @@ router.post("/create", verifyToken, createConversation);
 router.delete("/:conversationId", verifyToken, deleteConversation);
 router.patch("/upadateLast-conversation",verifyToken,updateLastConversation)
 router.get("/:conversationId", verifyToken, getConversationById);
+router.put("/:conversationId/read", verifyToken, markAsRead);
 
 module.exports = router;

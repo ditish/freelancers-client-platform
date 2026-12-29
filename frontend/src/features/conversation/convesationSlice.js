@@ -8,7 +8,6 @@ const initialState = {
   isLoading: true,
   isError: false,
   message: "",
-   conversations: [],
   unreadCounts: {}, // { conversationId: count }
    deletedAtMap: {},// { conversationId: deletedAt }
 };
@@ -54,12 +53,13 @@ setConversations: (state, action) => {
       state.message = "";
     },
 
-      incrementUnread: (state, action) => {
-    const { conversationId } = action.payload;
-    if (conversationId !== state.activeConversationId) {
-      state.unreadCounts[conversationId] = (state.unreadCounts[conversationId] || 0) + 1;
-    }
-    },
+     incrementUnread: (state, action) => {
+  const { conversationId } = action.payload;
+  if (conversationId !== state.selectedConversation?._id) {
+    state.unreadCounts[conversationId] =
+      (state.unreadCounts[conversationId] || 0) + 1;
+  }
+},
        clearUnreadCount: (state, action) => {
     state.unreadCounts[action.payload] = 0;
     },
@@ -95,6 +95,17 @@ setConversations: (state, action) => {
       convo.lastMessage = text;
     }
     },
+    updateLastRead: (state, action) => {
+  const { conversationId, readBy, timestamp } = action.payload;
+  const convo = state.conversations.find((c) => c._id === conversationId);
+  if (!convo) return;
+
+  convo.lastRead = convo.lastRead || [];
+  const entry = convo.lastRead.find((r) => (r.user?._id || r.user) === readBy);
+
+  if (entry) entry.timestamp = timestamp;
+  else convo.lastRead.push({ user: readBy, timestamp });
+},
     setError: (state, action) => {
       state.isError = true;
       state.isLoading = false;
@@ -114,6 +125,7 @@ export const {
   deleteConversation,
   setLastConversation,
   updateLastmessage,
+  updateLastRead,
   setError,
 } = conversationSlice.actions;
 
@@ -184,6 +196,15 @@ export const updateLastConversation =
       );
     }
   };
+
+  export const markConversationRead = (conversationId) => async (dispatch) => {
+  dispatch(clearUnreadCount(conversationId)); // hide the badge immediately
+  try {
+    await conversationService.markAsRead(conversationId); // save in the database
+  } catch (err) {
+    console.log("mark read error", err);
+  }
+};
 
   export const deleteConversationById =
   (conversationId) => async (dispatch) => {

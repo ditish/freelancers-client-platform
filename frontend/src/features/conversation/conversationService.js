@@ -12,6 +12,16 @@ const createConversation = async (receiverId) => {
   },);
   return res.data;
 };
+const markAsRead = async (conversationId) => {
+  const res = await API.put(
+    `/conversations/${conversationId}/read`,
+    {},
+    { withCredentials: true },
+  );
+  return res.data;
+};
+
+// add markAsRead to your exported object
 
 // DELETE conversation
 const deleteConversation = async (conversationId) => {
@@ -33,6 +43,8 @@ const conversationService = {
   createConversation,
   deleteConversation,
   updateLastConversation,
+  markAsRead
+
 };
 
 export default conversationService;

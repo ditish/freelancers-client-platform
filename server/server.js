@@ -64,26 +64,13 @@ io.on("connection", (socket) => {
   console.log("message deleted and broadcast");
     });
   
-    socket.on("markAsRead", async ({ conversationId, userId }) => {
-      try {
-      
-      const Conversation = require("./model/conversation");
-
-      await Conversation.updateOne(
-        { _id: conversationId, "lastRead.user": userId },
-        { $set: { "lastRead.$.timestamp": new Date() } }
-      );
-      await Conversation.updateOne(
-        { _id: conversationId, "lastRead.user": { $ne: userId } },
-        { $push: { lastRead: { user: userId, timestamp: new Date() } } }
-        );
-        console.log("message is markasreaded");
-      // broadcast to the room — everyone else in this conversation sees it was read
-      io.to(conversationId).emit("markAsRead", { conversationId, readBy: userId });
-    } catch (err) {
-      console.error("markAsRead error:", err);
-    }
+socket.on("markAsRead", ({ conversationId, userId }) => {
+  socket.to(conversationId).emit("markAsRead", {
+    conversationId,
+    readBy: userId,
+    timestamp: new Date(),
   });
+});
   
   
 

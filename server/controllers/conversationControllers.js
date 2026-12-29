@@ -1,6 +1,6 @@
 const { default: mongoose } = require('mongoose');
 const Conversation = require('../model/conversation.js');
-const message = require('../model/message.js');
+
 const Message = require("../model/message.js");
 const user = require('../model/user.js');
 
@@ -196,7 +196,34 @@ const updateLastConversation = async (req, res) => {
   });
   return res.status(200).json({ success: true });
 };
+const markAsRead = async (req, res) => {
+  try {
+    const { conversationId } = req.params;
+    const userId = req.user._id;
+
+    const conversation = await Conversation.findOne({
+      _id: conversationId,
+      participants: userId,
+    });
+    if (!conversation) {
+      return res.status(404).json({ success: false, message: "Conversation not found" });
+    }
+
+    const entry = conversation.lastRead.find(
+      (r) => r.user?.toString() === userId.toString(),
+    );
+
+    if (entry) entry.timestamp = new Date();
+    else conversation.lastRead.push({ user: userId, timestamp: new Date() });
+
+    await conversation.save();
+    res.json({ success: true });
+  } catch (error) {
+    console.log("markAsRead error", error.message);
+    res.status(500).json({ success: false, message: error.message });
+  }
+};
+
 
 module.exports = {
-  getConversationById, getConversations,createConversation,deleteConversation,updateLastConversation
-}
+  getConversationById, getConversations,createConversation,deleteConversation,updateLastConversation,markAsRead}

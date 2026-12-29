@@ -3,7 +3,7 @@ import "../styles/theme.css";
 import { useDispatch, useSelector } from "react-redux";
 import { useNavigate } from "react-router-dom";
 import { clearMessages, fetchMessages, sendMessage,addMessage, deleteMessage, editMessage, updateMessage, updateDeleteMessage } from "../src/features/message/messageSlice";
-import { clearUnreadCount, deleteConversationById, fetchConversations,  setSelectedConversation, updateLastmessage } from "../src/features/conversation/convesationSlice"; 
+import { clearUnreadCount, deleteConversationById, fetchConversations,  markConversationRead,  setSelectedConversation, updateLastmessage, updateLastRead } from "../src/features/conversation/convesationSlice"; 
 import socket from "../src/utiles/Socket"
 import { IoArrowBack } from "react-icons/io5";
 
@@ -25,6 +25,7 @@ const [Editmessage, setEditmessage] = useState(null);
   const messagesEndRef = useRef(null);
   const conversationsRef = useRef(conversations);
   const activeConversationId = selectedConversation?._id;
+  const lastMessageId = messages[messages.length - 1]?._id;
 
   const getUserId = (user) => user?._id || user?.id;
 // Join conversation room when selected
@@ -42,24 +43,26 @@ const [Editmessage, setEditmessage] = useState(null);
   useEffect(() => {
   conversationsRef.current = conversations;
   }, [conversations]);
-  
-  useEffect(() => {
+
+useEffect(() => {
   if (!activeConversationId) return;
-  if (document.visibilityState === 'visible') {
-    socket.emit('markAsRead', { conversationId: activeConversationId, userId: user?._id });
-       dispatch(clearUnreadCount(activeConversationId));
-  }
-  }, [activeConversationId]);
+
+  const markRead = () => {
+    if (document.visibilityState !== "visible") return;
+    dispatch(markConversationRead(activeConversationId));
+    socket.emit("markAsRead", {
+      conversationId: activeConversationId,
+      userId: getUserId(user),
+    });
+  };
+
+  markRead();
+  document.addEventListener("visibilitychange", markRead);
+  return () => document.removeEventListener("visibilitychange", markRead);
+}, [activeConversationId, lastMessageId, user?._id, user?.id, dispatch]);
   
-  useEffect(() => {
-    const handleVisibility = () => {
-      if (document.visibilityState === 'visible' && activeConversationId) {
-        socket.emit('markAsRead', { conversationId: activeConversationId, userId: user?._id });
-      }
-    };
-    document.addEventListener('visibilitychange', handleVisibility);
-    return () => document.removeEventListener('visibilitychange', handleVisibility);
-  }, [activeConversationId]);
+
+  
 
  useEffect(() => {
   if (conversations.length === 0) return;
@@ -81,6 +84,13 @@ const [Editmessage, setEditmessage] = useState(null);
        console.log("clearing the messeage")
      };
   }, [selectedConversation, dispatch]);
+//update the seen messages
+  useEffect(() => {
+  const handleRead = (data) => dispatch(updateLastRead(data));
+  socket.on("markAsRead", handleRead);
+  return () => socket.off("markAsRead", handleRead);
+  }, [dispatch]);
+  
 // Listen for new messages
 useEffect(() => {
   if (!selectedConversation?._id) return;
@@ -182,7 +192,23 @@ const savedMessage = await  dispatch(sendMessage({ conversationId: selectedConve
     if (typeof participant === "object") return participant.name || "Unknown";
     return "User";
   };
+  const myId = getUserId(user);
+const other = getOtherParticipant(selectedConversation);
+const otherId = other?._id || other;
 
+const activeConvo = conversations.find((c) => c._id === selectedConversation?._id);
+const otherReadAt = activeConvo?.lastRead?.find(
+  (r) => (r.user?._id || r.user) === otherId,
+)?.timestamp;
+
+const lastMyMessage = [...messages]
+  .reverse()
+  .find((m) => (m.sender?._id || m.sender) === myId && !m.isDeleted);
+
+const isSeen =
+  lastMyMessage && otherReadAt &&
+    new Date(otherReadAt) >= new Date(lastMyMessage.createdAt)
+  
   if (!user || isLoading || isloadingUser) return (
     <div className="flex h-[100dvh] items-center justify-center text-white/40 bg-black">Loading...</div>
   );
@@ -292,6 +318,11 @@ const savedMessage = await  dispatch(sendMessage({ conversationId: selectedConve
                     hour: "2-digit",
                     minute: "2-digit",
                   });
+                   {msg._id === lastMyMessage?._id && (
+  <span className="text-xs text-white/40 mt-1 mr-1">
+    {isSeen ? "Seen ✓✓" : "Sent ✓"}
+  </span>
+)}
 
                   return (
                     <div key={msg._id} className={`mb-4 flex flex-col ${isOther ? "items-start" : "items-end"}`}
@@ -312,6 +343,7 @@ const savedMessage = await  dispatch(sendMessage({ conversationId: selectedConve
                           ? "glass-card text-white rounded-tl-none"
                           : "bg-white text-black rounded-tr-none"
                         }`}>
+                       
                         
    {/*  Reply preview inside the bubble */}
   {msg.replyTo && !msg.isDeleted && (
@@ -345,6 +377,11 @@ const savedMessage = await  dispatch(sendMessage({ conversationId: selectedConve
                         <p className={`text-xs mt-1 text-right ${isOther ? "text-white/40" : "text-black/50"}`}>
                           {time}
                         </p>
+                        {msg._id === lastMyMessage?._id && (
+  <span className="text-xs text-black/40 mt-1 mr-1">
+    {isSeen ? "Seen ✓✓" : "Sent ✓"}
+  </span>
+)}
                       </div>
                     </div>
                   );
