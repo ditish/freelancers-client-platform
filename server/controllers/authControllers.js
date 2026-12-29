@@ -56,59 +56,48 @@ if (isCompany && !companyName?.trim()) {
 
 const googleLogin = async (req, res) => {
   try {
-    const { idToken, role } = req.body;
+    const { idToken: credential, role } = req.body; // match what your service sends
 
-    if (!idToken || !role) {
-      return res.status(400).json({ success: false, message: "idToken and role are required" });
+    if (!credential|| !["client", "freelancer"].includes(role)) {
+      return res.status(400).json({ success: false, message: "Credential and valid role are required" });
     }
 
     const ticket = await client.verifyIdToken({
-      idToken,
+      idToken: credential,
       audience: process.env.GOOGLE_CLIENT_ID,
     });
+    const { sub: googleId, email, name, email_verified } = ticket.getPayload();
 
-    const payload = ticket.getPayload();
-    const { email, name, sub: googleId } = payload;
+    if (!email_verified) {
+      return res.status(401).json({ success: false, message: "Google email not verified" });
+    }
 
     let user = await User.findOne({ email, role });
 
     if (!user) {
-      user = await User.create({
-        name,
-        email,
-        role,
-        googleId,
-        authProvider: "google",
-      });
+      user = await User.create({ name, email, role, googleId });
+    } else if (!user.googleId) {
+      user.googleId = googleId;
+      await user.save();
     }
 
-    const token = jwt.sign(
-      { id: user._id },
-      process.env.JWT_SECRET,
-      { expiresIn: "30d" }
-    );
+    const token = jwt.sign({ id: user._id }, process.env.JWT_SECRET, { expiresIn: "30d" });
 
     res.cookie("token", token, {
       httpOnly: true,
       sameSite: "none",
       secure: true,
+      maxAge: 30 * 24 * 60 * 60 * 1000,
     });
 
     return res.status(200).json({
       success: true,
-      message: "Google login successful",
-      user: {
-        id: user._id,
-        name: user.name,
-        email: user.email,
-        role: user.role,
-        maxAge: 30 * 24 * 60 * 60 * 1000
-      },
+      message: "Login successful",
+      user: { id: user._id, name: user.name, email: user.email, role: user.role },
     });
-
   } catch (error) {
-    res.status(500).json({ success: false, message: error.message });
-    console.log("this is google login error", error.message);
+    console.log("google login error", error.message);
+    return res.status(500).json({ success: false, message: "Google login failed" });
   }
 };
 
@@ -121,6 +110,15 @@ const login = async (req, res) => {
     if (!user) {
       return res.status(404).json({ success: false, message: "User not found" });
     }
+    if (!user.password) {
+  return res.status(400).json({
+    success: false,
+    code: "USE_GOOGLE_LOGIN",
+    message: user.googleId
+      ? "This account uses Google sign-in. Please login with Google."
+      : "No password set for this account. Please reset your password.",
+  });
+}
 
     const isMatch = await bcrypt.compare(password, user.password);
     if (!isMatch) {

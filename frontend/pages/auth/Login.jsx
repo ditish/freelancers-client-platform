@@ -1,4 +1,9 @@
 import React from "react";
+import { GoogleLogin } from "@react-oauth/google";
+import {
+  googleLoginThunk,
+  loginFailure,
+} from "../../src/features/auth/authSlice";
 import { useState, useEffect } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import {
@@ -48,6 +53,23 @@ const Login = () => {
     e.preventDefault();
     dispatch(loginUser({ email, password, role }));
   };
+   const handleGoogleSuccess = async (credentialResponse) => {
+      if (!role) {
+        toast.error("Please select Freelancer or Client first");
+        return;
+      }
+      const result = await dispatch(
+        googleLoginThunk(credentialResponse.credential, role),
+      );
+      if (result?.success) {
+        toast.success(result.message);
+        navigate(
+          role === "client" ? "/Client_Dashboard" : "/freelance_Dashboard",
+        );
+      } else {
+        toast.error(result?.message || "Google signup failed");
+      }
+    };
 
   return (
     <AuthWrapper title="Welcome back">
@@ -90,6 +112,22 @@ const Login = () => {
         <button className="w-full btn-primary py-3 rounded-lg font-semibold transition">
           Login
         </button>
+      <div className="relative">
+  <GoogleLogin
+    onSuccess={handleGoogleSuccess}
+    onError={() => toast.error("Google login failed")}
+    text="continue_with"
+  />
+  {!role && (
+    <button
+      type="button"
+      aria-label="Select a role before continuing with Google"
+      onClick={() => toast.error("Please select Freelancer or Client first")}
+      className="absolute inset-0 w-full h-full z-10 cursor-pointer"
+    />
+  )}
+</div>
+  
         <div className="flex justify-between text-sm text-white/50">
           <Link
             to="/forgot-password"
