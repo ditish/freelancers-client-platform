@@ -100,7 +100,7 @@ const ClientDashboard = () => {
               }
               alt="Profile"
               className="w-9 h-9 rounded-full object-cover cursor-pointer border border-white/20"
-              onClick={() => navigate(`/profilepage/${user._id}`)}
+              onClick={() => navigate(`/profilepage/${user.id}`)}
             />
           </span>
 

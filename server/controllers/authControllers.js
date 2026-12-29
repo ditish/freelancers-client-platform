@@ -93,7 +93,7 @@ const googleLogin = async (req, res) => {
     return res.status(200).json({
       success: true,
       message: "Login successful",
-      user: { id: user._id, name: user.name, email: user.email, role: user.role },
+      user: { id: user._id, name: user.name, email: user.email, role: user.role,  avatar: user.avatar },
     });
   } catch (error) {
     console.log("google login error", error.message);
@@ -144,7 +144,8 @@ const login = async (req, res) => {
    id: user._id,
      name: user.name,
     email: user.email,
-    role:user.role
+    role: user.role,
+    avatar: user.avatar
    }
      });
 

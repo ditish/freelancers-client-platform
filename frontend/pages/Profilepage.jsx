@@ -16,6 +16,8 @@ const ProfilePage = () => {
   const { user: me } = useSelector((s) => s.auth); // adjust to your auth slice
   const { user, stats, recentProjects, loading } = useSelector((s) => s.profile);
   const { tasks = [] } = useSelector((s) => s.tasks); // adjust to your task slice name/shape
+ ;
+
 
   const [editing, setEditing] = useState(false);
   const [uploading, setUploading] = useState(false);
@@ -37,6 +39,7 @@ const ProfilePage = () => {
   useEffect(() => {
     dispatch(fetchProfile(isOwner ? undefined : id));
   }, [dispatch, id, isOwner]);
+  
 
   useEffect(() => {
     if (canAssign) dispatch(fetchTasks());
