@@ -107,15 +107,6 @@ export const loginUser = (email, password,role) => async (dispatch) => {
     dispatch(loginStart());
     const user = await authService.login(email, password, role);
      console.log("user data", user); 
-    // ✅ Wait for connection before emitting
-    if (socket.connected) {
-      console.log("this is userId", user.id);
-      socket.emit("join", user.id);
-    } else {
-      socket.on("connect", () => {
-        socket.emit("join", user._id);
-      });
-    }  //  socket.emit("join", user._id); // ← join with userId
     dispatch(loginSuccess(user));
   } catch (err) {
      let message = "Login failed"; // default
@@ -149,6 +140,9 @@ export const logOutuser = () => async (dispatch) => {
   try {
     const res = await authService.logOut();
     dispatch(resetLogin(res));
+
+    socket.disconnect(); // leaves all rooms, including the user's
+    socket.connect();    // fresh connection for the next login
   } catch (error) {
     console.error(error);
   } finally {

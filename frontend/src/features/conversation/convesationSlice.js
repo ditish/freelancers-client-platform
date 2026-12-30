@@ -1,8 +1,10 @@
-import { createSlice } from "@reduxjs/toolkit";
+import { createAsyncThunk, createSlice } from "@reduxjs/toolkit";
 import conversationService from "./conversationService";
 
 const initialState = {
   conversations: [],
+  searchResults: [],
+searchRequestId: null,
   selectedConversation: null,
   lastOpenedConversation: null,
   isLoading: true,
@@ -87,14 +89,17 @@ setConversations: (state, action) => {
   state.lastOpenedConversation = conversationId;
     },
     updateLastmessage: (state, action) => {
-    const { conversationId, text } = action.payload;
-        console.log("this is text", text);
-      console.log("this is converstaionId ", conversationId)
-    const convo = state.conversations.find(c => c._id === conversationId);
-    if (convo) {
-      convo.lastMessage = text;
-    }
-    },
+  const { conversationId, text, moveToTop } = action.payload;
+  const index = state.conversations.findIndex((c) => c._id === conversationId);
+  if (index === -1) return;
+
+  state.conversations[index].lastMessage = text;
+
+  if (moveToTop) {
+    const [convo] = state.conversations.splice(index, 1); // take it out
+    state.conversations.unshift(convo);                   // put it first
+  }
+},
     updateLastRead: (state, action) => {
   const { conversationId, readBy, timestamp } = action.payload;
   const convo = state.conversations.find((c) => c._id === conversationId);
@@ -105,14 +110,37 @@ setConversations: (state, action) => {
 
   if (entry) entry.timestamp = timestamp;
   else convo.lastRead.push({ user: readBy, timestamp });
-},
+    },
+    clearSearchResults: (state) => {
+  state.searchResults = [];
+  state.searchRequestId = null;
+    },
     setError: (state, action) => {
       state.isError = true;
       state.isLoading = false;
       state.message = action.payload;
     },
   },
+  extraReducers: (builder) => {
+    builder
+      .addCase(searchUsers.pending, (state, action) => {
+        state.searchRequestId = action.meta.requestId;
+      })
+      .addCase(searchUsers.fulfilled, (state, action) => {
+       
+
+        if (state.searchRequestId === action.meta.requestId) {
+          state.searchResults = action.payload;
+        }
+      })
+      .addCase(searchUsers.rejected, (state, action) => {
+        if (!action.meta.aborted) {
+          console.log("search error", action.error.message);
+        }
+      });
+  },
 });
+
 
 export const {
   setLoading,
@@ -126,6 +154,7 @@ export const {
   setLastConversation,
   updateLastmessage,
   updateLastRead,
+  clearSearchResults,
   setError,
 } = conversationSlice.actions;
 
@@ -205,8 +234,15 @@ export const updateLastConversation =
     console.log("mark read error", err);
   }
 };
-
-  export const deleteConversationById =
+export const searchUsers = createAsyncThunk(
+  "conversations/searchUsers",
+  async (q, { signal }) => {
+    const users = await conversationService.searchUsers(q, signal);
+    console.log("thunk received:", users);
+    return users;
+  },
+);
+export const deleteConversationById =
   (conversationId) => async (dispatch) => {
     try {
       dispatch(setLoading(true));

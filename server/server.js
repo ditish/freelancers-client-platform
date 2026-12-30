@@ -6,6 +6,7 @@ const connectDB = require("./config");
 const cookieParser = require("cookie-parser");
 const { Server } = require("socket.io");
 const { connectedUsers, getConnectedUsers } = require("./socket");
+const conversation = require("./model/conversation");
 
 dotenv.config();
 connectDB();
@@ -39,6 +40,7 @@ io.on("connection", (socket) => {
 
   socket.on("join", (userId) => {
     connectedUsers[userId] = socket.id;
+     socket.join(userId);
     console.log("user joined from socket", userId);
   });
 
@@ -48,9 +50,17 @@ io.on("connection", (socket) => {
   });
  
 
- socket.on("send-message", (message) => {
-  socket.to(message.conversationId).emit("receive-message", message);
-  console.log("user send message");
+socket.on("send-message", async (message) => {
+  try {
+    const convo = await conversation.findById(message.conversationId).select("participants");
+    if (!convo) return;
+
+    const rooms = [message.conversationId, ...convo.participants.map(String)];
+    socket.to(rooms).emit("receive-message", message);
+    console.log("user send message");
+  } catch (error) {
+    console.log("send-message error", error.message);
+  }
 });
 
   socket.on("edit-message", (message) => {

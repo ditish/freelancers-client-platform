@@ -191,6 +191,7 @@ const deleteConversation = async (req, res) => {
 
 const updateLastConversation = async (req, res) => {
   const { conversationId } = req.body;
+   const userId = req.user._id;
   await user.findByIdAndUpdate(userId, {
     lastOpenedConversation: conversationId
   });
@@ -223,7 +224,31 @@ const markAsRead = async (req, res) => {
     res.status(500).json({ success: false, message: error.message });
   }
 };
+const searchUsers = async (req, res) => {
+  try {
+    const q = String(req.query.q || "").trim();
+    console.log("seraching user.... ", q);
+    if (!q) return res.json({ users: [] });
+
+    const safe = q.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+    const users = await user.find({
+      _id: { $ne: req.user._id },                  // not yourself
+      name: { $regex: `\\b${safe}`, $options: "i" }, // a word starts with q
+    })
+      .select("name role avatar")                  // no email or password
+      .limit(10);
+    console.log("finded users ", users);
+
+    res.json({ users });
+  } catch (error) {
+    console.log("there is error while search", error);
+    res.status(500).json({ message: error.message });
+  }
+};
+
+
 
 
 module.exports = {
-  getConversationById, getConversations,createConversation,deleteConversation,updateLastConversation,markAsRead}
+  getConversationById, getConversations,createConversation,deleteConversation,updateLastConversation,searchUsers,markAsRead}

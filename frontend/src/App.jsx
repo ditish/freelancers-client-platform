@@ -28,18 +28,32 @@ import ProfilePage from "../pages/Profilepage.jsx";
 import PaymentSuccess from "../pages/Payment/Sucesspage.jsx";
 import PaymentFailed from "../pages/Payment/Failurepage.jsx";
 import ChatbotWidget from "../components/ChatbotWidget.jsx";
+import socket from "./utiles/Socket.js";
  function ChatbotGate() {
   const { user } = useSelector((state) => state.auth); // check your auth slice's field name
   const { pathname } = useLocation();
 
   const hiddenOn = ["/", "/login", "/signup", "/forgot-password", "/reset-password", "/Chatpage"];
-  if (!user || hiddenOn.includes(pathname)) return null;
+   if (!user || hiddenOn.includes(pathname)) return null;
 
   return <ChatbotWidget />;
 }
 
 function App() {
   const { isloadingUser } = useSelector((state) => state.auth);
+   const { user } = useSelector((state) => state.auth);
+  const userId = user?._id || user?.id;
+
+  useEffect(() => {
+  if (!userId) return;
+
+  const join = () => socket.emit("join", userId);
+
+  if (socket.connected) join();
+  socket.on("connect", join); // also after reconnects
+
+  return () => socket.off("connect", join);
+}, [userId]);
 return (
     <>
     <ToastContainer position="top-right" autoClose={1000}

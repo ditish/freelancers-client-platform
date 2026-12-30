@@ -3,7 +3,7 @@ import "../styles/theme.css";
 import { useDispatch, useSelector } from "react-redux";
 import { useNavigate } from "react-router-dom";
 import { clearMessages, fetchMessages, sendMessage,addMessage, deleteMessage, editMessage, updateMessage, updateDeleteMessage } from "../src/features/message/messageSlice";
-import {  deleteConversationById, fetchConversations,  markConversationRead,  setSelectedConversation, updateLastmessage, updateLastRead } from "../src/features/conversation/convesationSlice"; 
+import {  deleteConversationById, fetchConversations,  markConversationRead,  setSelectedConversation, updateLastmessage, updateLastRead,searchUsers, clearSearchResults, createConversation } from "../src/features/conversation/convesationSlice"; 
 import socket from "../src/utiles/Socket"
 import { IoArrowBack } from "react-icons/io5";
 
@@ -17,8 +17,10 @@ const ChatPage = () => {
   console.log("this is message in chatpage", messages);
   const [contextMenu, setContextMenu] = useState(null);
   const [replyTo, setReplyTo] = useState(null);
+  const [results, setResults] = useState([])//keep the result of serach convesrationid in sidebar
 const [Editmessage, setEditmessage] = useState(null);
   const [text, setText] = useState("");
+  const [searchTerm, setSearchTerm] = useState("");
   const [showScrollButton, setShowScrollButton] = useState(false);
   const messagesContainerRef = useRef(null);
   const selectedConversationRef = useRef(selectedConversation);
@@ -26,9 +28,11 @@ const [Editmessage, setEditmessage] = useState(null);
   const conversationsRef = useRef(conversations);
   const activeConversationId = selectedConversation?._id;
   const lastMessageId = messages[messages.length - 1]?._id;
+  const { searchResults } = useSelector((state) => state.conversations);
 
   const getUserId = (user) => user?._id || user?.id;
-// Join conversation room when selected
+
+
 
 
   useEffect(() => {
@@ -67,7 +71,7 @@ useEffect(() => {
  useEffect(() => {
   if (conversations.length === 0) return;
     if (selectedConversation?._id) return;
-  const latestConversation = conversations[0];
+ const latestConversation = conversations.find((c) => c.lastMessage);
 
   if (latestConversation) {
       dispatch(setSelectedConversation(latestConversation));
@@ -90,31 +94,29 @@ useEffect(() => {
   socket.on("markAsRead", handleRead);
   return () => socket.off("markAsRead", handleRead);
   }, [dispatch]);
-  useEffect(() => {
-  if (!activeConversationId) return;
+ useEffect(() => {
+  const join = () => {
+    socket.emit("join", getUserId(user));
+    if (activeConversationId) socket.emit("join-chat", activeConversationId);
+  };
 
-    const join = () => socket.emit("join-chat", activeConversationId);
- 
+  const handleNewMessage = (message) => {
+    const { conversationId, text } = message;
+    dispatch(updateLastmessage({ conversationId, text, moveToTop: true }));
 
-    const handleNewMessage = (message) => {
-       console.log("received:", messages, "active:", activeConversationId);
-    if (message.conversationId !== activeConversationId) return;
-    dispatch(addMessage(message));
-    dispatch(updateLastmessage({
-      conversationId: message.conversationId,
-      text: message.text,
-    }));
+    if (conversationId === activeConversationId) dispatch(addMessage(message));
+    else dispatch(incrementUnread({ conversationId }));
   };
 
   join();
-  socket.on("connect", join); // rejoin after a reconnect
+  socket.on("connect", join);
   socket.on("receive-message", handleNewMessage);
 
   return () => {
     socket.off("connect", join);
     socket.off("receive-message", handleNewMessage);
   };
-}, [activeConversationId, dispatch]);
+}, [activeConversationId, user?._id, user?.id, dispatch]);
   
 // update the deleted andd updated messages
 useEffect(() => {
@@ -176,7 +178,7 @@ const handleSend = async() => {
     if (!text.trim() || !selectedConversation?._id) return;
   if (Editmessage) {
     // Handle edit
-     const updatedMessage = await dispatch(editMessage({ messageId: Editmessage._id, text, conversationId: selectedConversation._id }));
+     const updatedMessage = await dispatch(editMessage({ messageId: Editmessage._id, text, conversationId: selectedConversation._id,   }));
    
     if (updatedMessage) {
          socket.emit("edit-message", {
@@ -192,7 +194,12 @@ const handleSend = async() => {
 const savedMessage = await  dispatch(sendMessage({ conversationId: selectedConversation._id, text, replyTo: replyTo?._id || null, }))
     // Emit to other participants via socket
       if (savedMessage) {
-    console.log("savedMessage to emit:", savedMessage);
+        console.log("savedMessage to emit:", savedMessage);
+          dispatch(updateLastmessage({
+    conversationId: selectedConversation._id,
+    text: savedMessage.text,
+    moveToTop: true,
+  }));
        socket.emit("send-message", {
         ...savedMessage,
         conversationId: selectedConversation._id,
@@ -233,6 +240,42 @@ const lastMyMessage = [...messages]
 const isSeen =
   lastMyMessage && otherReadAt &&
     new Date(otherReadAt) >= new Date(lastMyMessage.createdAt)
+  //search query for the conevsration id
+  useEffect(() => {
+  const q = searchTerm.trim();
+  dispatch(clearSearchResults());
+  if (!q) return;
+
+  let request;
+  const timer = setTimeout(() => {
+    request = dispatch(searchUsers(q));
+  }, 300);
+
+  return () => {
+    clearTimeout(timer);
+    request?.abort();
+  };
+}, [searchTerm, dispatch]);
+const query = searchTerm.trim().toLowerCase();
+
+const getRank = (conv) => {
+  const name = getDisplayName(getOtherParticipant(conv)).toLowerCase();
+  if (name.startsWith(query)) return 0;                                 // "Sita Rai"
+  if (name.split(" ").some((word) => word.startsWith(query))) return 1;  // "Ram Sharma"
+  if (name.includes(query)) return 2;                                   // "Krishna"
+  return 3;                                                             // no match
+};
+
+const visibleConversations = conversations
+  .filter((conv) => conv.lastMessage) // hide chats with no messages
+  .filter((conv) => !query || getRank(conv) < 3)
+    .sort((a, b) => (query ? getRank(a) - getRank(b) : 0));
+  
+  const chatUserIds = new Set(
+  visibleConversations.map((c) => String(getOtherParticipant(c)?._id)),
+);
+const newUsers = searchResults.filter((u) => !chatUserIds.has(String(u._id)));
+  
   
   if (!user || isLoading || isloadingUser) return (
     <div className="flex h-[100dvh] items-center justify-center text-white/40 bg-black">Loading...</div>
@@ -243,31 +286,41 @@ const isSeen =
 
       {/* LEFT SIDEBAR */}
      <div className={`chat-list w-full md:w-[340px] lg:w-[380px] shrink-0 border-r border-white/10 overflow-y-auto ${selectedConversation ? "hidden md:block" : "block"}`}>
-  <div className="sticky top-0 z-[1] border-b border-white/10 bg-black/95 px-5 py-5 backdrop-blur"><p className="text-xl font-bold tracking-tight text-white">Messages</p><p className="mt-1 text-xs text-white/40">Your conversations</p></div>
-  {conversations.length === 0 ? (
-    <div className="flex items-center justify-center h-full text-white/40">
-      No conversations yet
+  <div className="sticky top-0 z-[1] border-b border-white/10 bg-black/95 px-5 py-5 backdrop-blur">
+    <p className="text-xl font-bold tracking-tight text-white">Messages</p>
+    <p className="mt-1 text-xs text-white/40">Your conversations</p>
+    <input
+      type="text"
+      value={searchTerm}
+      onChange={(e) => setSearchTerm(e.target.value)}
+      placeholder="Search by name..."
+      className="mt-3 w-full rounded-lg px-4 py-2 text-sm glass-input"
+    />
+  </div>
+
+  {visibleConversations.length === 0 ? (
+    <div className="flex items-center justify-center py-10 text-white/40">
+      {query ? "No user found" : "No conversations yet"}
     </div>
   ) : (
-    conversations.map((conv) => {
+    visibleConversations.map((conv) => {
       const otherParticipant = getOtherParticipant(conv);
       const unreadCount = unreadCounts[conv._id] || 0;
 
       return (
         <div
           key={conv._id}
-          onClick={() => dispatch(setSelectedConversation(conv))}
+          onClick={() => {
+            dispatch(setSelectedConversation(conv));
+            setSearchTerm("");
+          }}
           className={`px-4 py-4 sm:px-5 cursor-pointer border-b border-white/5 hover:bg-white/5 flex justify-between items-center transition-colors ${
             selectedConversation?._id === conv._id ? "bg-white/10" : ""
           }`}
         >
           <div className="flex-1 min-w-0">
             <p className="font-semibold text-white/90">{getDisplayName(otherParticipant)}</p>
-            <p className="text-sm text-white/40 truncate">
-              {conv?.lastMessage !== undefined && conv?.lastMessage !== ""
-                ? conv.lastMessage
-                : "No messages yet"}
-            </p>
+            <p className="text-sm text-white/40 truncate">{conv.lastMessage}</p>
           </div>
 
           {unreadCount > 0 && (
@@ -278,7 +331,21 @@ const isSeen =
         </div>
       );
     })
+
   )}
+              {newUsers.map((u) => (
+  <div
+    key={u._id}
+    onClick={() => {
+      dispatch(createConversation(u._id));
+      setSearchTerm("");
+    }}
+    className="px-5 py-3 cursor-pointer border-b border-white/5 hover:bg-white/5"
+  >
+    <p className="font-semibold text-white/90">{u.name}</p>
+    <p className="text-xs text-white/40">{u.role}</p>
+  </div>
+))}
 </div>
 
       {/* RIGHT SIDE */}

@@ -37,12 +37,21 @@ const updateLastConversation = async (conversationId) => {
   const response = await API.patch('/conversations/upadateLast-conversation', { conversationId });
   return response.data;
 };
+const searchUsers = async (q, signal) => {
+  const res = await API.get('/conversations/search', {
+    params: { q },
+    withCredentials: true,
+    signal, // lets us cancel an old request
+  });
+  return res.data.users;
+};
 
 const conversationService = {
   getConversation,
   createConversation,
   deleteConversation,
   updateLastConversation,
+  searchUsers,
   markAsRead
 
 };
