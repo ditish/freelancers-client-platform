@@ -27,8 +27,11 @@ const messageSlice = createSlice({
     },
 
     addMessage: (state, action) => {
-      state.messages.push(action.payload);
-    },
+  const exists = state.messages.some(
+    (m) => String(m._id) === String(action.payload._id),
+  );
+  if (!exists) state.messages.push(action.payload);
+},
 
     updateMessage: (state, action) => {
       const updated = action.payload;

@@ -48,11 +48,10 @@ io.on("connection", (socket) => {
   });
  
 
-  socket.on("send-message", (message) => {
-    io.to(message.conversationId)
-      .emit("receive-message", message);
-    console.log("user send message")
-  });
+ socket.on("send-message", (message) => {
+  socket.to(message.conversationId).emit("receive-message", message);
+  console.log("user send message");
+});
 
   socket.on("edit-message", (message) => {
   io.to(message.conversationId).emit("message-edited", message);

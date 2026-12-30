@@ -1,22 +1,13 @@
 import { io } from "socket.io-client";
 
-const socket = io(
-  import.meta.env.VITE_API_URL,
-  {
-    withCredentials: true,
-    transports: ["websocket", "polling"]
-  }
-);
-socket.on("connect", () => {
-  console.log("✅ Socket connected:", socket.id);
+const SOCKET_URL = new URL(import.meta.env.VITE_API_URL).origin;
+
+const socket = io(SOCKET_URL, {
+  withCredentials: true,
+  transports: ["websocket", "polling"],
 });
 
-socket.on("connect_error", (err) => {
-  console.log("❌ Socket error:", err.message);
-});
-
-socket.on("disconnect", (reason) => {
-  console.log("❌ Socket disconnected:", reason);
-});
+socket.on("connect", () => console.log("✅ socket connected", socket.id));
+socket.on("connect_error", (err) => console.log("❌ Socket error:", err.message));
 
 export default socket;

@@ -3,7 +3,7 @@ import "../styles/theme.css";
 import { useDispatch, useSelector } from "react-redux";
 import { useNavigate } from "react-router-dom";
 import { clearMessages, fetchMessages, sendMessage,addMessage, deleteMessage, editMessage, updateMessage, updateDeleteMessage } from "../src/features/message/messageSlice";
-import { clearUnreadCount, deleteConversationById, fetchConversations,  markConversationRead,  setSelectedConversation, updateLastmessage, updateLastRead } from "../src/features/conversation/convesationSlice"; 
+import {  deleteConversationById, fetchConversations,  markConversationRead,  setSelectedConversation, updateLastmessage, updateLastRead } from "../src/features/conversation/convesationSlice"; 
 import socket from "../src/utiles/Socket"
 import { IoArrowBack } from "react-icons/io5";
 
@@ -90,8 +90,33 @@ useEffect(() => {
   socket.on("markAsRead", handleRead);
   return () => socket.off("markAsRead", handleRead);
   }, [dispatch]);
+  useEffect(() => {
+  if (!activeConversationId) return;
+
+    const join = () => socket.emit("join-chat", activeConversationId);
+ 
+
+    const handleNewMessage = (message) => {
+       console.log("received:", messages, "active:", activeConversationId);
+    if (message.conversationId !== activeConversationId) return;
+    dispatch(addMessage(message));
+    dispatch(updateLastmessage({
+      conversationId: message.conversationId,
+      text: message.text,
+    }));
+  };
+
+  join();
+  socket.on("connect", join); // rejoin after a reconnect
+  socket.on("receive-message", handleNewMessage);
+
+  return () => {
+    socket.off("connect", join);
+    socket.off("receive-message", handleNewMessage);
+  };
+}, [activeConversationId, dispatch]);
   
-// Listen for new messages
+// update the deleted andd updated messages
 useEffect(() => {
   if (!selectedConversation?._id) return;
 socket.emit("join-chat", selectedConversation._id);
