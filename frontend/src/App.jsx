@@ -29,6 +29,7 @@ import PaymentSuccess from "../pages/Payment/Sucesspage.jsx";
 import PaymentFailed from "../pages/Payment/Failurepage.jsx";
 import ChatbotWidget from "../components/ChatbotWidget.jsx";
 import socket from "./utiles/Socket.js";
+import ProjectDetail from "../pages/ProjectDetail.jsx";
  function ChatbotGate() {
   const { user } = useSelector((state) => state.auth); // check your auth slice's field name
   const { pathname } = useLocation();
@@ -100,9 +101,10 @@ return (
               </Route>
               
               <Route path="/Client_Dashboard" element={<ClientDashboard />} />
-              <Route path="/projects/:projectId" element={<ProjectDetails />} />
+             
               <Route path="/client" element={<DashboardLayout />}>
                 <Route path="projects" element={<ClientProjects />} />
+                 <Route path="projects/:projectId" element={<ProjectDetail />} />
                 <Route path="invoices" element={<ClientInvoice />} />
                 <Route path="tasks" element={<ClientTasks />} />
         </Route>

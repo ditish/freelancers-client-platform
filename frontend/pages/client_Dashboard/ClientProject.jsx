@@ -7,6 +7,7 @@ import {
   createProject,
   deleteProjectbyID,
 } from "../../src/features/Project/projectSlice";
+import {  Link } from "react-router-dom";
 import API from "../../src/utiles/axiosConfigaxios";
 import TaskForm from "../Taskform";
 
@@ -152,6 +153,9 @@ setShowConfirm(false);
         >
           create task
         </button>
+        <Link to={project._id} relative="path" className="btn-ghost px-3 mt-2 py-1.5 rounded-lg text-sm">
+  See project details
+</Link>
       </div>
     </div>
   );
@@ -260,19 +264,25 @@ setShowConfirm(false);
         />
       )}
 
-      {showConfirm && assignProject && (
-  <div className="fixed inset-0 bg-black/70 flex items-center justify-center z-[60] p-4">
-    <div className="glass-panel w-full max-w-sm p-6 rounded-xl">
+  {showConfirm && assignProject && (
+  <div className="fixed inset-0 bg-black/40 backdrop-blur-sm flex items-center justify-center z-[60] p-4">
+    <div className="glass-panel w-full max-w-md p-6 rounded-xl">
       <h3 className="text-xl font-bold mb-3">Change all tasks?</h3>
       <p className="text-white/70 mb-4">
         Some tasks in "{assignProject.title}" have a different freelancer. All tasks
         in this project will be assigned to the selected freelancer.
       </p>
       <div className="flex justify-end gap-3">
-        <button className="px-4 py-2 btn-ghost rounded-lg" onClick={() => setShowConfirm(false)}>
+        <button
+          className="min-w-28 px-6 py-2 rounded-lg bg-white/5 hover:bg-white/10 border border-white/10 text-white/70 transition-colors"
+          onClick={() => setShowConfirm(false)}
+        >
           Cancel
         </button>
-        <button className="px-4 py-2 btn-accent rounded-lg" onClick={handleAssign}>
+        <button
+          className="min-w-36 px-6 py-2 rounded-lg bg-[#7c6cf6]/30 hover:bg-[#7c6cf6]/45 border border-[#7c6cf6]/40 text-white transition-colors"
+          onClick={handleAssign}
+        >
           Yes, change all
         </button>
       </div>
