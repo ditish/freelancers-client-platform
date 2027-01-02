@@ -77,12 +77,13 @@ const getProjectbyId = async (req, res) => {
 const create_user_project = async (req, res) => {
   try {
    
-    const { title,deadline,description } = req.body;
+    const { title,deadline,description ,freelancerId} = req.body;
     const project = new Project({
       title,
       client:req.user._id,
       deadline,
       description,
+       assignedTo: freelancerId || undefined,
       
     })
     await user.findByIdAndUpdate(req.user._id, { hasCreatedProject: true });
@@ -94,6 +95,27 @@ const create_user_project = async (req, res) => {
    return res.status(400).json({ success: 'fail', message: error.message });
   }
 }
+
+const assignProjectFreelancer = async (req, res) => {
+  try {
+    const { freelancerId } = req.body;
+    if (!freelancerId) {
+      return res.status(400).json({ message: "freelancerId is required" });
+    }
+
+    const project = await Project.findOneAndUpdate(   
+      { _id: req.params.projectId, client: req.user._id },
+      { assignedTo: freelancerId },
+      { new: true, runValidators: true }
+    );
+    if (!project) return res.status(404).json({ message: "Project not found" });
+    await Task.updateMany({ projectId: project._id }, { assignedTo: freelancerId });
+
+    return res.status(200).json({ success: true, project });
+  } catch (error) {
+    return res.status(500).json({ success: false, message: error.message });
+  }
+};
 
 const deleteProjectbyId = async(req,res) => {
     try {
@@ -121,7 +143,7 @@ const deleteProjectbyId = async(req,res) => {
 }
 
 
-module.exports = { getproject, getProjectbyId, create_user_project, deleteProjectbyId };
+module.exports = { getproject, getProjectbyId, create_user_project, deleteProjectbyId,assignProjectFreelancer };
 
 
   

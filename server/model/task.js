@@ -8,6 +8,7 @@ const taskSchema = new mongoose.Schema({
     ref: "User",required:true
   },
   assignedTo: { type: mongoose.Schema.Types.ObjectId, ref: "User" },
+  technologies: { type: [String], default: [] },
   status: { type: String, enum: ["Pending", "Completed"], default: "Pending" },
   deadline: { type: Date },
 }, { timestamps: true });

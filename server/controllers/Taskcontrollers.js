@@ -50,7 +50,7 @@ exports.getTasks = async (req, res) => {
 exports.createTask = async (req, res) => {
 
   try {
-     const { title, projectId, status, deadline, assignedTo } = req.body;
+     const { title, projectId, status, deadline,technologies, assignedTo } = req.body;
 
   const task = await Task.create({
     title,
@@ -58,6 +58,7 @@ exports.createTask = async (req, res) => {
     status,
     deadline,
     assignedTo,
+    technologies,
     client: req.user._id,
   });
 
